@@ -253,7 +253,7 @@
               <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-neutral-800 text-neutral-200 border border-neutral-600">Diario</span>
             </div>
             <h4 class="text-xs font-bold text-white leading-tight">Cofre Plateado</h4>
-            <p class="text-[10px] text-neutral-400 leading-snug">Código diario <strong class="text-neutral-200">+$200 ARS</strong>. Primeros 10.</p>
+            <p class="text-[10px] text-neutral-400 leading-snug">Código diario: ganá <strong class="text-neutral-200">hasta $500 ARS</strong>.</p>
           </div>
           <button onclick="openSilverChestModal()" class="w-full py-1.5 rounded-lg bg-neutral-200 hover:bg-white text-black text-[11px] font-bold transition cursor-pointer">
             Canjear
@@ -316,8 +316,8 @@
           </button>
         </div>
 
-        <a href="#" target="_blank" class="w-full z-btn-secondary py-2.5 text-xs flex items-center justify-center gap-2 cursor-pointer">
-          <i class="fa-brands fa-telegram text-sm"></i> Compartir en Telegram
+        <a href="https://t.me/+3kqUg0u0Kok0ZWYx" target="_blank" rel="noopener noreferrer" class="w-full z-btn-secondary py-2.5 text-xs flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-brands fa-telegram text-sm"></i> Grupo Oficial en Telegram
         </a>
       </div>
 
@@ -499,7 +499,7 @@
           </details>
           <details class="cursor-pointer">
             <summary class="font-semibold text-neutral-200">¿Cuáles son los montos mínimos y la comisión?</summary>
-            <p class="pt-1 text-[11px] leading-relaxed">La recarga mínima es de $2.000 ARS. El retiro mínimo es de $3.000 ARS, sin tope máximo, con una retención administrativa del 8%.</p>
+            <p class="pt-1 text-[11px] leading-relaxed">La recarga mínima es de $2.000 ARS. El retiro mínimo es de $3.000 ARS, sin tope máximo, con una retención administrativa del 10%.</p>
           </details>
           <details class="cursor-pointer">
             <summary class="font-semibold text-neutral-200">¿Cuándo se acreditan las ganancias y cómo funcionan los planes?</summary>
@@ -508,13 +508,25 @@
         </div>
       </div>
 
-      <!-- CANAL TELEGRAM -->
-      <a href="#" target="_blank" class="z-card p-3.5 flex items-center justify-between text-xs hover:border-neutral-600 transition">
+      <!-- SOPORTE Y NOTIFICACIÓN DE DEPÓSITOS -->
+      <a href="https://t.me/zentraoficial" target="_blank" rel="noopener noreferrer" class="z-card p-3.5 flex items-center justify-between text-xs hover:border-neutral-600 transition">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-headset text-xl text-white"></i>
+          <div>
+            <span class="font-bold text-white block">Soporte y Depósitos (10:00 a 20:00 hs)</span>
+            <span class="text-[10px] text-neutral-400">t.me/zentraoficial • Avisar recargas y consultas</span>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right text-xs text-neutral-500"></i>
+      </a>
+
+      <!-- GRUPO OFICIAL TELEGRAM -->
+      <a href="https://t.me/+3kqUg0u0Kok0ZWYx" target="_blank" rel="noopener noreferrer" class="z-card p-3.5 flex items-center justify-between text-xs hover:border-neutral-600 transition">
         <div class="flex items-center gap-2.5">
           <i class="fa-brands fa-telegram text-xl text-white"></i>
           <div>
-            <span class="font-bold text-white block">Canal Oficial en Telegram</span>
-            <span class="text-[10px] text-neutral-400">Novedades, soporte y código diario</span>
+            <span class="font-bold text-white block">Grupo Oficial en Telegram</span>
+            <span class="text-[10px] text-neutral-400">Novedades, comunidad y códigos diarios</span>
           </div>
         </div>
         <i class="fa-solid fa-chevron-right text-xs text-neutral-500"></i>
@@ -542,7 +554,7 @@
     </button>
   </nav>
 
-  <!-- MODAL COFRE PLATEADO -->
+  <!-- MODAL COFRE PLATEADO (CON CÓDIGO DESDE FIRESTORE: cofres/plateado) -->
   <div id="silver-chest-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="w-full max-w-sm chest-silver rounded-xl p-5 space-y-4">
       <div class="flex items-center justify-between border-b border-neutral-800 pb-2.5">
@@ -554,16 +566,16 @@
         </button>
       </div>
       <p class="text-xs text-neutral-300 leading-relaxed">
-        Disponible <strong class="text-white">todos los días de 19:00 a 20:00 hs</strong> (hora Argentina). Solo para los <strong class="text-white">primeros 10</strong> en ingresar el código diario (<span class="font-mono-num">+$200 ARS</span>).
+        Ingresá el <strong class="text-white">código diario</strong> para abrir el Cofre Plateado y ganar <strong class="text-white">hasta $500 ARS</strong>. Disponible 1 vez por día.
       </p>
       <input id="silver-code-input" type="text" placeholder="Ej: Z482" class="w-full bg-black border border-neutral-700 rounded-lg p-3 text-center font-mono-num font-bold text-sm uppercase text-white outline-none tracking-widest">
       <button id="btn-claim-silver" onclick="claimSilverChest()" class="w-full z-btn-primary py-2.5 text-xs cursor-pointer">
-        Reclamar +$200 ARS
+        Abrir Cofre Plateado
       </button>
     </div>
   </div>
 
-  <!-- MODAL COFRE DORADO (CON CÓDIGO) -->
+  <!-- MODAL COFRE DORADO (CON CÓDIGO DESDE FIRESTORE: cofres/dorado) -->
   <div id="gold-chest-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="w-full max-w-sm chest-gold rounded-xl p-5 space-y-4">
       <div class="flex items-center justify-between border-b border-[#d4af37]/30 pb-2.5">
@@ -647,6 +659,10 @@
         <button id="btn-notify-deposit" onclick="notifyDeposit()" class="w-full z-btn-primary py-2.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer">
           <i class="fa-solid fa-paper-plane text-xs"></i> Registrar Recarga
         </button>
+
+        <a href="https://t.me/zentraoficial" target="_blank" rel="noopener noreferrer" class="w-full z-btn-secondary py-2.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+          <i class="fa-brands fa-telegram text-sm"></i> Notificar depósito (10:00 a 20:00 hs)
+        </a>
       </div>
 
       <!-- BOX RETIRO -->
@@ -655,7 +671,7 @@
           <div>
             <label class="text-[11px] text-neutral-400 block mb-1">Monto a retirar</label>
             <input id="withdraw-custom-input" type="number" min="3000" placeholder="Mínimo $3.000" class="w-full bg-neutral-950 border border-neutral-800 rounded-md p-2.5 font-mono-num font-bold text-white outline-none">
-            <span class="text-[10px] text-neutral-500 block mt-1">Mínimo: $3.000 ARS • Sin máximo • Retención: 8%</span>
+            <span class="text-[10px] text-neutral-500 block mt-1">Mínimo: $3.000 ARS • Sin máximo • Retención: 10%</span>
           </div>
 
           <div class="z-subbox p-2.5 space-y-2">
@@ -670,7 +686,7 @@
           </div>
 
           <div class="z-subbox p-2.5 font-mono-num text-xs flex justify-between items-center">
-            <span class="text-neutral-400">Neto a recibir (92%):</span>
+            <span class="text-neutral-400">Neto a recibir (90%):</span>
             <strong id="withdraw-net-calc" class="text-white">$0 ARS</strong>
           </div>
 
@@ -695,7 +711,7 @@
               <strong id="review-dest-cvu" class="text-white">...</strong>
             </div>
             <div class="flex justify-between text-neutral-400">
-              <span>Neto (92%):</span>
+              <span>Neto (90%):</span>
               <strong id="review-dest-net" class="text-white font-bold">$0 ARS</strong>
             </div>
           </div>
@@ -1337,7 +1353,7 @@
     alert("¡+$100 ARS acreditados en tu cuenta!");
   });
 
-  // COFRE PLATEADO
+  // COFRE PLATEADO (CON CÓDIGO DESDE FIRESTORE: cofres/plateado -> PREMIO AL AZAR $50 A $300)
   window.openSilverChestModal = () => {
     document.getElementById('silver-chest-modal').classList.remove('hidden');
   };
@@ -1357,7 +1373,7 @@
     }
     const today = getArgDateStr();
     if (appState.lastSilverChestDate === today) {
-      alert("Ya reclamaste el Cofre Plateado de hoy.");
+      alert("Ya abriste el Cofre Plateado de hoy. Volvé mañana.");
       return;
     }
 
@@ -1365,6 +1381,7 @@
     btn.disabled = true;
     btn.innerText = "Validando...";
 
+    let prize = 0;
     try {
       await runTransaction(db, async (tx) => {
         const chestRef = doc(db, 'cofres', 'plateado');
@@ -1379,13 +1396,14 @@
           throw new Error("Código incorrecto.");
         }
         if ((chest.cupos_restantes || 0) <= 0) {
-          throw new Error("Se agotaron los 10 cupos de hoy.");
+          throw new Error("Este código ya no tiene cupos disponibles.");
         }
         if (userSnap.data().lastSilverChestDate === today) {
-          throw new Error("Ya reclamaste el Cofre Plateado de hoy.");
+          throw new Error("Ya abriste el Cofre Plateado de hoy.");
         }
 
-        const newBal = (Number(userSnap.data().balance) || 0) + 200;
+        prize = Math.floor(Math.random() * 251) + 50; // Al azar entre $50 y $300
+        const newBal = (Number(userSnap.data().balance) || 0) + prize;
         tx.update(chestRef, { cupos_restantes: chest.cupos_restantes - 1 });
         tx.update(userRef, {
           balance: newBal,
@@ -1393,21 +1411,21 @@
           history: arrayUnion({
             id: 'SIL-' + Date.now(),
             title: 'Cofre Plateado',
-            amount: 200,
+            amount: prize,
             status: 'completado',
             createdAt: Date.now()
           })
         });
       });
 
-      alert("¡Felicitaciones! Ganaste +$200 ARS del Cofre Plateado.");
+      alert(`¡Abriste el Cofre Plateado! Ganaste +$${fmt(prize)} ARS.`);
       document.getElementById('silver-code-input').value = '';
       closeSilverChestModal();
     } catch (err) {
       alert(err.message);
     } finally {
       btn.disabled = false;
-      btn.innerText = "Reclamar +$200 ARS";
+      btn.innerText = "Abrir Cofre Plateado";
     }
   };
 
@@ -1645,12 +1663,12 @@
     });
 
     closeWalletModal();
-    alert("¡Solicitud de recarga registrada! Un administrador verificará tu transferencia.");
+    alert("¡Solicitud de recarga registrada! Avisá en t.me/zentraoficial (10:00 a 20:00 hs) para que un administrador verifique tu transferencia.");
   };
 
   document.getElementById('withdraw-custom-input').addEventListener('input', (e) => {
     const amt = parseFloat(e.target.value) || 0;
-    const net = amt > 0 ? amt * 0.92 : 0;
+    const net = amt > 0 ? amt * 0.90 : 0;
     document.getElementById('withdraw-net-calc').innerText = `$${fmt(net)} ARS`;
   });
 
@@ -1690,7 +1708,7 @@
 
     document.getElementById('review-dest-name').innerText = destName;
     document.getElementById('review-dest-cvu').innerText = destCvu;
-    document.getElementById('review-dest-net').innerText = `$${fmt(amt * 0.92)} ARS`;
+    document.getElementById('review-dest-net').innerText = `$${fmt(amt * 0.90)} ARS`;
     document.getElementById('withdraw-step-input').classList.add('hidden');
     document.getElementById('withdraw-step-confirm').classList.remove('hidden');
   };
@@ -1707,7 +1725,7 @@
       return;
     }
     const amt = parseFloat(document.getElementById('withdraw-custom-input').value);
-    const net = amt * 0.92;
+    const net = amt * 0.90;
     const destName = document.getElementById('withdraw-dest-name').value.trim();
     const destCvu = document.getElementById('withdraw-dest-cvu').value.replace(/\D/g, '').trim();
     const now = Date.now();
@@ -1737,7 +1755,7 @@
     });
 
     closeWalletModal();
-    alert(`Solicitud de retiro enviada. Recibirás $${fmt(net)} ARS (8% de comisión aplicada).`);
+    alert(`Solicitud de retiro enviada. Recibirás $${fmt(net)} ARS (10% de comisión aplicada).`);
   };
 
   // GUARDAR DATOS BANCARIOS
