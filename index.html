@@ -268,7 +268,7 @@
               <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#2b2108] text-[#f3d36b] border border-[#d4af37]/60">VIP</span>
             </div>
             <h4 class="text-xs font-bold text-white leading-tight">Cofre Dorado</h4>
-            <p class="text-[10px] text-neutral-300 leading-snug">Ganá <strong class="text-[#f3d36b]">hasta $20.000 ARS</strong>. Con Spotify o Tinder.</p>
+            <p class="text-[10px] text-neutral-300 leading-snug">Ganá <strong class="text-[#f3d36b]">hasta $50.000 ARS</strong>. Con Spotify o Tinder.</p>
           </div>
           <button onclick="claimGoldChest()" class="w-full py-1.5 rounded-lg bg-[#d4af37] hover:bg-[#e5c14d] text-black text-[11px] font-bold transition cursor-pointer">
             Abrir cofre
@@ -1385,7 +1385,7 @@
     }
   };
 
-  // COFRE DORADO (SPOTIFY O TINDER -> PREMIO AL AZAR ENTRE $100 Y $1.000)
+  // COFRE DORADO (SPOTIFY O TINDER -> PREMIO AL AZAR ENTRE $100 Y $2.000)
   window.claimGoldChest = async () => {
     const hasVip = appState.investments.some(inv => inv.planId === 'spotify' || inv.planId === 'tinder');
     if (!hasVip) {
@@ -1397,7 +1397,7 @@
       return;
     }
 
-    const prize = Math.floor(Math.random() * 901) + 100; // $100 a $1.000
+    const prize = Math.floor(Math.random() * 1901) + 100; // Cualquier número entre $100 y $2.000
     const userRef = doc(db, 'users', appState.phone);
     await updateDoc(userRef, {
       balance: appState.balance + prize,
@@ -1446,7 +1446,10 @@
 
     snap.forEach(d => {
       const u = d.data();
-      const isOfficial = Array.isArray(u.deposits) && u.deposits.some(dep => dep.status === 'aprobado' || dep.status === 'completado');
+      const isOfficial = Array.isArray(u.deposits) && u.deposits.some(dep => {
+        const st = String(dep.status || '').toLowerCase();
+        return st === 'approved' || st === 'completed' || st === 'aprobado' || st === 'completado';
+      });
       if (isOfficial) officialCount++;
       items.push({ phone: u.phone || d.id, official: isOfficial });
     });
@@ -1586,6 +1589,19 @@
       alert("El horario de retiros es de Lunes a Viernes de 10:00 a 17:00 hs.");
       return;
     }
+
+    // Verificar que tenga al menos un depósito aprobado o completado
+    const hasApprovedDeposit = Array.isArray(appState.deposits) &&
+      appState.deposits.some(d => {
+        const st = String(d.status || '').toLowerCase();
+        return st === 'approved' || st === 'completed' || st === 'aprobado' || st === 'completado';
+      });
+
+    if (!hasApprovedDeposit) {
+      alert("Para solicitar un retiro necesitas tener al menos un depósito aprobado o completado.");
+      return;
+    }
+
     const amt = parseFloat(document.getElementById('withdraw-custom-input').value);
     if (isNaN(amt) || amt < 3000) {
       alert("El monto mínimo de retiro es de $3.000 ARS.");
