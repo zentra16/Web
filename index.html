@@ -354,7 +354,7 @@
 
     <!-- VISTA 4: MI PERFIL -->
     <div id="view-perfil" class="hidden p-3 space-y-3">
-      <!-- RESUMEN DE SALDOS (SIN TITULAR VERIFICADO) -->
+      <!-- RESUMEN DE SALDOS -->
       <div class="z-card p-3.5 space-y-2.5">
         <div class="flex justify-between items-center text-xs">
           <span class="font-medium text-neutral-400">Estado de Cuenta</span>
@@ -785,6 +785,8 @@
     lastDailyBonusAt: 0,
     lastSilverChestDate: '',
     goldChestOpened: false,
+    lastGoldChestAt: 0,
+    goldChestsUsed: 0,
     hideBalance: localStorage.getItem('zt_hide_bal') === 'true',
     investments: [],
     history: [],
@@ -954,6 +956,8 @@
         lastDailyBonusAt: Number(d.lastDailyBonusAt) || 0,
         lastSilverChestDate: d.lastSilverChestDate || '',
         goldChestOpened: d.goldChestOpened === true,
+        lastGoldChestAt: Number(d.lastGoldChestAt) || 0,
+        goldChestsUsed: Number(d.goldChestsUsed) || 0,
         investments: Array.isArray(d.investments) ? d.investments : [],
         history: Array.isArray(d.history) ? d.history : [],
         deposits: Array.isArray(d.deposits) ? d.deposits : [],
@@ -1023,6 +1027,8 @@
           lastDailyBonusAt: 0,
           lastSilverChestDate: '',
           goldChestOpened: false,
+          lastGoldChestAt: 0,
+          goldChestsUsed: 0,
           investments: [],
           deposits: [],
           withdrawals: [],
@@ -1385,29 +1391,47 @@
     }
   };
 
-  // COFRE DORADO (SPOTIFY O TINDER -> PREMIO AL AZAR ENTRE $100 Y $2.000)
+  // COFRE DORADO (1 POR CADA PLAN SPOTIFY/TINDER NUEVO + 1 CADA 24 HS -> PREMIO $100 A $2.000)
   window.claimGoldChest = async () => {
-    const hasVip = appState.investments.some(inv => inv.planId === 'spotify' || inv.planId === 'tinder');
-    if (!hasVip) {
+    const vipPlansCount = appState.investments.filter(
+      inv => inv.planId === 'spotify' || inv.planId === 'tinder'
+    ).length;
+
+    if (vipPlansCount === 0) {
       alert("El Cofre Dorado es exclusivo para quienes adquieran el plan Spotify o Tinder.");
       return;
     }
-    if (appState.goldChestOpened) {
-      alert("Ya abriste tu Cofre Dorado.");
+
+    // 1. Verificar que tenga un plan VIP sin cofre usado
+    const used = Number(appState.goldChestsUsed) || (appState.goldChestOpened ? 1 : 0);
+    if (used >= vipPlansCount) {
+      alert("Ya abriste el Cofre Dorado correspondiente a tu plan. Activá otro plan Spotify o Tinder para volver a abrirlo.");
       return;
     }
 
-    const prize = Math.floor(Math.random() * 1901) + 100; // Cualquier número entre $100 y $2.000
+    // 2. Verificar que hayan pasado 24 horas desde el último cofre abierto
+    const now = Date.now();
+    const last = Number(appState.lastGoldChestAt) || 0;
+    const diff = now - last;
+    if (last > 0 && diff < 24 * 60 * 60 * 1000) {
+      const remH = Math.ceil((24 * 60 * 60 * 1000 - diff) / 3600000);
+      alert(`Solo podés abrir un Cofre Dorado cada 24 hs. Volvé en ${remH} hs.`);
+      return;
+    }
+
+    const prize = Math.floor(Math.random() * 1901) + 100; // Al azar entre $100 y $2.000
     const userRef = doc(db, 'users', appState.phone);
     await updateDoc(userRef, {
       balance: appState.balance + prize,
       goldChestOpened: true,
+      goldChestsUsed: used + 1,
+      lastGoldChestAt: now,
       history: arrayUnion({
-        id: 'GLD-' + Date.now(),
+        id: 'GLD-' + now,
         title: 'Cofre Dorado VIP',
         amount: prize,
         status: 'completado',
-        createdAt: Date.now()
+        createdAt: now
       })
     });
     alert(`¡Abriste el Cofre Dorado! Ganaste +$${fmt(prize)} ARS.`);
