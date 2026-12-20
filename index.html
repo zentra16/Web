@@ -657,12 +657,9 @@
         </div>
 
         <button id="btn-notify-deposit" onclick="notifyDeposit()" class="w-full z-btn-primary py-2.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer">
-          <i class="fa-solid fa-paper-plane text-xs"></i> Registrar Recarga
+          <i class="fa-brands fa-telegram text-sm"></i> Registrar y Notificar Depósito
         </button>
-
-        <a href="https://t.me/zentraoficial" target="_blank" rel="noopener noreferrer" class="w-full z-btn-secondary py-2.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer">
-          <i class="fa-brands fa-telegram text-sm"></i> Notificar depósito (10:00 a 20:00 hs)
-        </a>
+        <span class="text-[10px] text-neutral-500 block text-center">Atención de 10:00 a 20:00 hs</span>
       </div>
 
       <!-- BOX RETIRO -->
@@ -1663,7 +1660,8 @@
     });
 
     closeWalletModal();
-    alert("¡Solicitud de recarga registrada! Avisá en t.me/zentraoficial (10:00 a 20:00 hs) para que un administrador verifique tu transferencia.");
+    window.open('https://t.me/zentraoficial', '_blank', 'noopener,noreferrer');
+    alert("¡Solicitud registrada! Te abrimos Telegram para que notifiques tu transferencia.");
   };
 
   document.getElementById('withdraw-custom-input').addEventListener('input', (e) => {
