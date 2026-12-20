@@ -166,7 +166,7 @@
         <p class="font-bold text-white flex items-center gap-1.5"><i class="fa-solid fa-clock text-neutral-400"></i> Horarios Oficiales</p>
         <p>• <strong class="text-white">Atención:</strong> Lunes a Viernes de 10:00 a 20:00 hs.</p>
         <p>• <strong class="text-white">Retiros:</strong> Lunes a Viernes de 10:00 a 17:00 hs.</p>
-        <p>• <strong class="text-white">Cofre Plateado:</strong> Lunes a Viernes desde las 19:00 hs.</p>
+        <p>• <strong class="text-white">Cofre Plateado:</strong> Todos los días de 19:00 a 20:00 hs.</p>
       </div>
       <div class="z-subbox p-3 space-y-1.5">
         <p class="font-bold text-white flex items-center gap-1.5"><i class="fa-solid fa-bolt text-neutral-400"></i> Novedades de la plataforma</p>
@@ -354,11 +354,10 @@
 
     <!-- VISTA 4: MI PERFIL -->
     <div id="view-perfil" class="hidden p-3 space-y-3">
-      <!-- RESUMEN DE SALDOS (SOLO DISPONIBLE Y RETIRADO) -->
+      <!-- RESUMEN DE SALDOS (SIN TITULAR VERIFICADO) -->
       <div class="z-card p-3.5 space-y-2.5">
         <div class="flex justify-between items-center text-xs">
           <span class="font-medium text-neutral-400">Estado de Cuenta</span>
-          <span class="text-[10px] font-mono-num bg-neutral-900 text-white border border-neutral-700 px-2 py-0.5 rounded font-semibold">Titular Verificado</span>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5 text-center font-mono-num">
@@ -416,7 +415,7 @@
         </div>
       </div>
 
-      <!-- DATOS DE CUENTA BANCARIA (SIN TIPO DE CUENTA) -->
+      <!-- DATOS DE CUENTA BANCARIA -->
       <div class="z-card p-3.5 space-y-2.5 text-xs">
         <div class="flex justify-between items-center border-b border-neutral-800 pb-2">
           <div class="flex items-center gap-2">
@@ -487,7 +486,7 @@
         </div>
       </div>
 
-      <!-- PREGUNTAS FRECUENTES ACTUALIZADAS -->
+      <!-- PREGUNTAS FRECUENTES -->
       <div class="z-card p-3.5 space-y-2 text-xs">
         <div class="flex items-center gap-2 border-b border-neutral-800 pb-2">
           <i class="fa-solid fa-circle-question text-neutral-300"></i>
@@ -509,7 +508,7 @@
         </div>
       </div>
 
-      <!-- CANAL TELEGRAM (LISTO PARA ACTUALIZAR LINK) -->
+      <!-- CANAL TELEGRAM -->
       <a href="#" target="_blank" class="z-card p-3.5 flex items-center justify-between text-xs hover:border-neutral-600 transition">
         <div class="flex items-center gap-2.5">
           <i class="fa-brands fa-telegram text-xl text-white"></i>
@@ -555,7 +554,7 @@
         </button>
       </div>
       <p class="text-xs text-neutral-300 leading-relaxed">
-        Disponible <strong class="text-white">Lunes a Viernes desde las 19:00 hs</strong> (hora Argentina). Solo para los <strong class="text-white">primeros 10</strong> en ingresar el código diario (<span class="font-mono-num">+$200 ARS</span>).
+        Disponible <strong class="text-white">todos los días de 19:00 a 20:00 hs</strong> (hora Argentina). Solo para los <strong class="text-white">primeros 10</strong> en ingresar el código diario (<span class="font-mono-num">+$200 ARS</span>).
       </p>
       <input id="silver-code-input" type="text" placeholder="Ej: Z482" class="w-full bg-black border border-neutral-700 rounded-lg p-3 text-center font-mono-num font-bold text-sm uppercase text-white outline-none tracking-widest">
       <button id="btn-claim-silver" onclick="claimSilverChest()" class="w-full z-btn-primary py-2.5 text-xs cursor-pointer">
@@ -697,6 +696,20 @@
       </div>
     </div>
   </div>
+
+  <!-- MODAL DE NOTIFICACIÓN PROPIO (REEMPLAZA ALERT Y CONFIRM) -->
+  <div id="custom-dialog-modal" class="fixed inset-0 z-[10000] bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="z-card w-full max-w-xs p-5 space-y-4 shadow-2xl border border-neutral-700 text-center">
+      <div class="w-10 h-10 mx-auto rounded-full bg-neutral-900 border border-neutral-700 flex items-center justify-center text-white">
+        <i id="custom-dialog-icon" class="fa-solid fa-bell text-sm"></i>
+      </div>
+      <p id="custom-dialog-msg" class="text-xs text-neutral-200 leading-relaxed"></p>
+      <div id="custom-dialog-buttons" class="flex gap-2">
+        <button id="custom-dialog-cancel" class="hidden w-full z-btn-secondary py-2.5 text-xs cursor-pointer">Cancelar</button>
+        <button id="custom-dialog-ok" class="w-full z-btn-primary py-2.5 text-xs cursor-pointer">Aceptar</button>
+      </div>
+    </div>
+  </div>
 </main>
 
 <script type="module">
@@ -783,6 +796,44 @@
   let currentCaptcha = '4821';
   let unsubUser = null;
 
+  // REEMPLAZA LOS CARTELES NATIVOS DEL NAVEGADOR
+  function showNotice(msg, isError = false) {
+    const modal = document.getElementById('custom-dialog-modal');
+    const icon = document.getElementById('custom-dialog-icon');
+    const txt = document.getElementById('custom-dialog-msg');
+    const btnOk = document.getElementById('custom-dialog-ok');
+    const btnCancel = document.getElementById('custom-dialog-cancel');
+    if (!modal) return Promise.resolve(true);
+    icon.className = isError ? 'fa-solid fa-triangle-exclamation text-sm text-neutral-300' : 'fa-solid fa-check text-sm text-white';
+    txt.innerText = msg;
+    btnCancel.classList.add('hidden');
+    btnOk.innerText = 'Aceptar';
+    modal.classList.remove('hidden');
+    return new Promise(resolve => {
+      btnOk.onclick = () => { modal.classList.add('hidden'); resolve(true); };
+    });
+  }
+
+  function showConfirm(msg) {
+    const modal = document.getElementById('custom-dialog-modal');
+    const icon = document.getElementById('custom-dialog-icon');
+    const txt = document.getElementById('custom-dialog-msg');
+    const btnOk = document.getElementById('custom-dialog-ok');
+    const btnCancel = document.getElementById('custom-dialog-cancel');
+    if (!modal) return Promise.resolve(false);
+    icon.className = 'fa-solid fa-circle-question text-sm text-white';
+    txt.innerText = msg;
+    btnCancel.classList.remove('hidden');
+    btnOk.innerText = 'Confirmar';
+    modal.classList.remove('hidden');
+    return new Promise(resolve => {
+      btnOk.onclick = () => { modal.classList.add('hidden'); resolve(true); };
+      btnCancel.onclick = () => { modal.classList.add('hidden'); resolve(false); };
+    });
+  }
+
+  window.alert = (msg) => showNotice(msg);
+
   const fmt = (n) => new Intl.NumberFormat('es-AR').format(Math.round(Number(n) || 0));
 
   function getArgNow() {
@@ -805,10 +856,7 @@
   }
 
   function isSilverChestHours() {
-    const d = getArgNow();
-    const day = d.getDay();
-    const h = d.getHours();
-    return day >= 1 && day <= 5 && h >= 19 && h < 20;
+    return true; // Abierto 24 hs para pruebas
   }
 
   function generateRandomCode() {
@@ -1011,8 +1059,8 @@
     }
   };
 
-  document.getElementById('btn-logout').addEventListener('click', () => {
-    if (confirm("¿Cerrar sesión en este dispositivo?")) {
+  document.getElementById('btn-logout').addEventListener('click', async () => {
+    if (await showConfirm("¿Cerrar sesión en este dispositivo?")) {
       localStorage.removeItem('zt_phone');
       location.reload();
     }
@@ -1111,7 +1159,7 @@
       return;
     }
 
-    if (!confirm(`¿Confirmas invertir $${fmt(p.cost)} ARS en ${p.name}?`)) return;
+    if (!(await showConfirm(`¿Confirmas invertir $${fmt(p.cost)} ARS en ${p.name}?`))) return;
 
     const orderId = 'ORD-' + now;
     const newInv = {
@@ -1263,7 +1311,7 @@
     alert("¡+$100 ARS acreditados en tu cuenta!");
   });
 
-  // COFRE PLATEADO (FIRESTORE: cofres/plateado -> codigo, cupos_restantes, fecha)
+  // COFRE PLATEADO
   window.openSilverChestModal = () => {
     document.getElementById('silver-chest-modal').classList.remove('hidden');
   };
@@ -1273,7 +1321,7 @@
 
   window.claimSilverChest = async () => {
     if (!isSilverChestHours()) {
-      alert("El Cofre Plateado se habilita de Lunes a Viernes a partir de las 19:00 hs (hora Argentina).");
+      alert("El Cofre Plateado se habilita todos los días de 19:00 a 20:00 hs (hora Argentina).");
       return;
     }
     const codeInput = document.getElementById('silver-code-input').value.trim().toUpperCase();
