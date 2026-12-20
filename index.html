@@ -268,10 +268,10 @@
               <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#2b2108] text-[#f3d36b] border border-[#d4af37]/60">VIP</span>
             </div>
             <h4 class="text-xs font-bold text-white leading-tight">Cofre Dorado</h4>
-            <p class="text-[10px] text-neutral-300 leading-snug">Ganá <strong class="text-[#f3d36b]">hasta $50.000 ARS</strong>. Con Spotify o Tinder.</p>
+            <p class="text-[10px] text-neutral-300 leading-snug">Código VIP: ganá <strong class="text-[#f3d36b]">hasta $50.000 ARS</strong>.</p>
           </div>
-          <button onclick="claimGoldChest()" class="w-full py-1.5 rounded-lg bg-[#d4af37] hover:bg-[#e5c14d] text-black text-[11px] font-bold transition cursor-pointer">
-            Abrir cofre
+          <button onclick="openGoldChestModal()" class="w-full py-1.5 rounded-lg bg-[#d4af37] hover:bg-[#e5c14d] text-black text-[11px] font-bold transition cursor-pointer">
+            Canjear
           </button>
         </div>
       </div>
@@ -563,6 +563,27 @@
     </div>
   </div>
 
+  <!-- MODAL COFRE DORADO (CON CÓDIGO) -->
+  <div id="gold-chest-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="w-full max-w-sm chest-gold rounded-xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[#d4af37]/30 pb-2.5">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-gift text-[#d4af37]"></i> Cofre Dorado VIP
+        </h3>
+        <button onclick="closeGoldChestModal()" class="text-neutral-400 hover:text-white cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-neutral-300 leading-relaxed">
+        Ingresá tu <strong class="text-[#f3d36b]">código VIP</strong> para abrir el Cofre Dorado y ganar <strong class="text-white">hasta $50.000 ARS</strong>. Disponible 1 vez por día.
+      </p>
+      <input id="gold-code-input" type="text" placeholder="Ej: VIP99" class="w-full bg-black border border-[#d4af37]/60 rounded-lg p-3 text-center font-mono-num font-bold text-sm uppercase text-white outline-none tracking-widest">
+      <button id="btn-claim-gold" onclick="claimGoldChest()" class="w-full py-2.5 rounded-lg bg-[#d4af37] hover:bg-[#e5c14d] text-black text-xs font-bold transition cursor-pointer">
+        Abrir Cofre Dorado
+      </button>
+    </div>
+  </div>
+
   <!-- MODAL BILLETERA -->
   <div id="wallet-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-3">
     <div class="z-card w-full max-w-sm p-4 shadow-2xl space-y-3.5 text-white">
@@ -784,9 +805,7 @@
     referralCommissionEarned: 0,
     lastDailyBonusAt: 0,
     lastSilverChestDate: '',
-    goldChestOpened: false,
-    lastGoldChestAt: 0,
-    goldChestsUsed: 0,
+    lastGoldChestDate: '',
     hideBalance: localStorage.getItem('zt_hide_bal') === 'true',
     investments: [],
     history: [],
@@ -955,9 +974,7 @@
         referralCommissionEarned: Number(d.referralCommissionEarned) || 0,
         lastDailyBonusAt: Number(d.lastDailyBonusAt) || 0,
         lastSilverChestDate: d.lastSilverChestDate || '',
-        goldChestOpened: d.goldChestOpened === true,
-        lastGoldChestAt: Number(d.lastGoldChestAt) || 0,
-        goldChestsUsed: Number(d.goldChestsUsed) || 0,
+        lastGoldChestDate: d.lastGoldChestDate || '',
         investments: Array.isArray(d.investments) ? d.investments : [],
         history: Array.isArray(d.history) ? d.history : [],
         deposits: Array.isArray(d.deposits) ? d.deposits : [],
@@ -1026,9 +1043,7 @@
           referralCommissionEarned: 0,
           lastDailyBonusAt: 0,
           lastSilverChestDate: '',
-          goldChestOpened: false,
-          lastGoldChestAt: 0,
-          goldChestsUsed: 0,
+          lastGoldChestDate: '',
           investments: [],
           deposits: [],
           withdrawals: [],
@@ -1391,50 +1406,76 @@
     }
   };
 
-  // COFRE DORADO (1 POR CADA PLAN SPOTIFY/TINDER NUEVO + 1 CADA 24 HS -> PREMIO $100 A $2.000)
+  // COFRE DORADO (CON CÓDIGO DESDE FIRESTORE: cofres/dorado -> PREMIO $100 A $2.000)
+  window.openGoldChestModal = () => {
+    document.getElementById('gold-chest-modal').classList.remove('hidden');
+  };
+  window.closeGoldChestModal = () => {
+    document.getElementById('gold-chest-modal').classList.add('hidden');
+  };
+
   window.claimGoldChest = async () => {
-    const vipPlansCount = appState.investments.filter(
-      inv => inv.planId === 'spotify' || inv.planId === 'tinder'
-    ).length;
-
-    if (vipPlansCount === 0) {
-      alert("El Cofre Dorado es exclusivo para quienes adquieran el plan Spotify o Tinder.");
+    const codeInput = document.getElementById('gold-code-input').value.trim().toUpperCase();
+    if (!codeInput) {
+      alert("Ingresá el código del Cofre Dorado.");
+      return;
+    }
+    const today = getArgDateStr();
+    if (appState.lastGoldChestDate === today) {
+      alert("Ya abriste el Cofre Dorado de hoy. Volvé mañana.");
       return;
     }
 
-    // 1. Verificar que tenga un plan VIP sin cofre usado
-    const used = Number(appState.goldChestsUsed) || (appState.goldChestOpened ? 1 : 0);
-    if (used >= vipPlansCount) {
-      alert("Ya abriste el Cofre Dorado correspondiente a tu plan. Activá otro plan Spotify o Tinder para volver a abrirlo.");
-      return;
-    }
+    const btn = document.getElementById('btn-claim-gold');
+    btn.disabled = true;
+    btn.innerText = "Validando...";
 
-    // 2. Verificar que hayan pasado 24 horas desde el último cofre abierto
-    const now = Date.now();
-    const last = Number(appState.lastGoldChestAt) || 0;
-    const diff = now - last;
-    if (last > 0 && diff < 24 * 60 * 60 * 1000) {
-      const remH = Math.ceil((24 * 60 * 60 * 1000 - diff) / 3600000);
-      alert(`Solo podés abrir un Cofre Dorado cada 24 hs. Volvé en ${remH} hs.`);
-      return;
-    }
+    let prize = 0;
+    try {
+      await runTransaction(db, async (tx) => {
+        const chestRef = doc(db, 'cofres', 'dorado');
+        const userRef = doc(db, 'users', appState.phone);
+        const chestSnap = await tx.get(chestRef);
+        const userSnap = await tx.get(userRef);
 
-    const prize = Math.floor(Math.random() * 1901) + 100; // Al azar entre $100 y $2.000
-    const userRef = doc(db, 'users', appState.phone);
-    await updateDoc(userRef, {
-      balance: appState.balance + prize,
-      goldChestOpened: true,
-      goldChestsUsed: used + 1,
-      lastGoldChestAt: now,
-      history: arrayUnion({
-        id: 'GLD-' + now,
-        title: 'Cofre Dorado VIP',
-        amount: prize,
-        status: 'completado',
-        createdAt: now
-      })
-    });
-    alert(`¡Abriste el Cofre Dorado! Ganaste +$${fmt(prize)} ARS.`);
+        if (!chestSnap.exists()) throw new Error("El Cofre Dorado no tiene un código activo en este momento.");
+        const chest = chestSnap.data();
+
+        if ((chest.codigo || '').toUpperCase() !== codeInput) {
+          throw new Error("Código VIP incorrecto.");
+        }
+        if ((chest.cupos_restantes || 0) <= 0) {
+          throw new Error("Este código ya no tiene cupos disponibles.");
+        }
+        if (userSnap.data().lastGoldChestDate === today) {
+          throw new Error("Ya abriste el Cofre Dorado de hoy.");
+        }
+
+        prize = Math.floor(Math.random() * 1901) + 100; // Al azar entre $100 y $2.000
+        const newBal = (Number(userSnap.data().balance) || 0) + prize;
+        tx.update(chestRef, { cupos_restantes: chest.cupos_restantes - 1 });
+        tx.update(userRef, {
+          balance: newBal,
+          lastGoldChestDate: today,
+          history: arrayUnion({
+            id: 'GLD-' + Date.now(),
+            title: 'Cofre Dorado VIP',
+            amount: prize,
+            status: 'completado',
+            createdAt: Date.now()
+          })
+        });
+      });
+
+      alert(`¡Abriste el Cofre Dorado! Ganaste +$${fmt(prize)} ARS.`);
+      document.getElementById('gold-code-input').value = '';
+      closeGoldChestModal();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerText = "Abrir Cofre Dorado";
+    }
   };
 
   // REFERIDOS Y EQUIPO 1 / EQUIPO 2
