@@ -121,7 +121,7 @@
       </div>
 
       <div id="auth-ref-box">
-        <label class="text-neutral-400 block mb-1 font-medium">CÓDIGO DE INVITACIÓN (OPCIONAL)</label>
+        <label class="text-neutral-400 block mb-1 font-medium">CÓDIGO DE INVITACIÓN (OBLIGATORIO)</label>
         <div class="flex items-center bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2.5">
           <i class="fa-solid fa-user-plus text-neutral-500 mr-2 text-xs"></i>
           <input id="auth-ref-input" type="text" placeholder="Ej: 482910" class="bg-transparent text-white w-full outline-none font-mono-num text-xs placeholder-neutral-600">
@@ -1020,13 +1020,18 @@
           alert("Código de seguridad incorrecto.");
           return;
         }
-
-        let inviterPhone = '';
-        if (typedRef) {
-          const q = query(collection(db, 'users'), where('inviteCode', '==', typedRef));
-          const qs = await getDocs(q);
-          if (!qs.empty) inviterPhone = qs.docs[0].id;
+        if (!typedRef) {
+          alert("El código de invitación es obligatorio para registrarse.");
+          return;
         }
+
+        const q = query(collection(db, 'users'), where('inviteCode', '==', typedRef));
+        const qs = await getDocs(q);
+        if (qs.empty) {
+          alert("El código de invitación ingresado no existe.");
+          return;
+        }
+        const inviterPhone = qs.docs[0].id;
 
         const newUser = {
           phone,
@@ -1038,7 +1043,7 @@
           balance: 0,
           withdrawn: 0,
           inviteCode: generateRandomCode(),
-          invitedByCode: typedRef || '',
+          invitedByCode: typedRef,
           invitedByPhone: inviterPhone,
           referralCommissionEarned: 0,
           lastDailyBonusAt: 0,
