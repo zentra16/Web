@@ -291,7 +291,7 @@
         <h2 class="text-xs font-bold text-white uppercase tracking-wide flex items-center gap-1.5">
           <i class="fa-solid fa-box-open text-neutral-300"></i> Tus Acciones Activas
         </h2>
-        <p class="text-[11px] text-neutral-400 mt-0.5">Las ganancias diarias y el capital se acreditan automáticamente al completar cada ciclo.</p>
+        <p class="text-[11px] text-neutral-400 mt-0.5">Cada 24 hs exactas se acredita tu ganancia diaria. Al finalizar el último día se suma también el capital invertido.</p>
       </div>
       <div id="active-products-container" class="space-y-2.5"></div>
     </div>
@@ -503,7 +503,7 @@
           </details>
           <details class="cursor-pointer">
             <summary class="font-semibold text-neutral-200">¿Cuándo se acreditan las ganancias y cómo funcionan los planes?</summary>
-            <p class="pt-1 text-[11px] leading-relaxed">Cada plan genera ganancia diaria y devuelve la inversión total al culminar su ciclo. La regla de 1 compra por semana (168 hs) aplica únicamente a los planes Facebook e Instagram.</p>
+            <p class="pt-1 text-[11px] leading-relaxed">Cada 24 hs exactas desde la hora de compra se acredita la ganancia diaria. Al finalizar el último día del ciclo se acredita la última ganancia diaria más el capital invertido. La regla de 1 compra por semana (168 hs) aplica únicamente a los planes Facebook e Instagram.</p>
           </details>
         </div>
       </div>
@@ -780,6 +780,9 @@
     { id: 'tinder',    name: 'Tinder',    cost: 14000, days: 10, daily: 1800, total: 32000, weeklyLimit: false, logo: './tinder.png' }
   ];
 
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  let checkingPayouts = false;
+
   // TICKER SOCIAL DINÁMICO
   const tickerMessages = [
     "Operación ejecutada: +$4.000 ARS en Facebook",
@@ -890,7 +893,7 @@
   }
 
   function isSilverChestHours() {
-    return true; // Abierto 24 hs para pruebas
+    return true;
   }
 
   function generateRandomCode() {
@@ -1209,9 +1212,10 @@
       daily: p.daily,
       total: p.total,
       days: p.days,
+      daysPaid: 0,
       logo: p.logo,
       purchaseTime: now,
-      endTime: now + (p.days * 24 * 60 * 60 * 1000),
+      endTime: now + (p.days * DAY_MS),
       completed: false
     };
 
@@ -1228,37 +1232,92 @@
       })
     });
 
-    alert(`¡${p.name} activado! Podés seguir el tiempo restante en "Productos".`);
+    alert(`¡${p.name} activado! Recibirás +$${fmt(p.daily)} ARS cada 24 hs exactas y en el cierre final el capital invertido.`);
     switchTab('productos');
   };
 
+  // SINCRONIZACIÓN TRANSACCIONAL DE PAGOS DIARIOS + CAPITAL AL CIERRE
   async function checkPlanCompletions() {
-    if (!appState.phone || !appState.investments.length) return;
-    const now = Date.now();
-    let changed = false;
-    let addedBalance = 0;
-    const updatedInvs = appState.investments.map(inv => {
-      if (!inv.completed && now >= Number(inv.endTime)) {
-        changed = true;
-        addedBalance += Number(inv.total) || 0;
-        return { ...inv, completed: true };
-      }
-      return inv;
-    });
+    if (!appState.phone || checkingPayouts) return;
+    checkingPayouts = true;
 
-    if (changed) {
+    try {
       const userRef = doc(db, 'users', appState.phone);
-      await updateDoc(userRef, {
-        balance: appState.balance + addedBalance,
-        investments: updatedInvs,
-        history: arrayUnion({
-          id: 'END-' + now,
-          title: 'Ganancia de plan finalizado',
-          amount: addedBalance,
-          status: 'completado',
-          createdAt: now
-        })
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(userRef);
+        if (!snap.exists()) return;
+        const data = snap.data();
+        const invs = Array.isArray(data.investments) ? data.investments : [];
+        if (!invs.length) return;
+
+        const now = Date.now();
+        let addedBalance = 0;
+        let changed = false;
+        const newHistoryEntries = [];
+
+        const updatedInvs = invs.map(inv => {
+          if (inv.completed) return inv;
+
+          const totalDays = Number(inv.days) || 1;
+          const purchaseTime = Number(inv.purchaseTime) || now;
+          const alreadyPaid = Number(inv.daysPaid) || 0;
+          const daily = Number(inv.daily) || 0;
+          const cost = Number(inv.cost) || 0;
+
+          // Cuántos bloques completos de 24 hs pasaron desde purchaseTime
+          const elapsedDays = Math.floor((now - purchaseTime) / DAY_MS);
+          const targetPaid = Math.min(elapsedDays, totalDays);
+
+          if (targetPaid > alreadyPaid) {
+            changed = true;
+            for (let d = alreadyPaid + 1; d <= targetPaid; d++) {
+              const dueTime = purchaseTime + (d * DAY_MS);
+              if (d < totalDays) {
+                addedBalance += daily;
+                newHistoryEntries.push({
+                  id: `DAY-${inv.id}-${d}`,
+                  title: `Ganancia diaria ${inv.name} (Día ${d}/${totalDays})`,
+                  amount: daily,
+                  status: 'completado',
+                  createdAt: dueTime
+                });
+              } else {
+                // Último día: ganancia diaria + capital invertido
+                const cierreTotal = daily + cost;
+                addedBalance += cierreTotal;
+                newHistoryEntries.push({
+                  id: `END-${inv.id}`,
+                  title: `Cierre ${inv.name} (Día ${d}/${totalDays} + Capital)`,
+                  amount: cierreTotal,
+                  status: 'completado',
+                  createdAt: dueTime
+                });
+              }
+            }
+
+            return {
+              ...inv,
+              daysPaid: targetPaid,
+              completed: targetPaid >= totalDays
+            };
+          }
+
+          return inv;
+        });
+
+        if (changed) {
+          const currentHist = Array.isArray(data.history) ? data.history : [];
+          tx.update(userRef, {
+            balance: (Number(data.balance) || 0) + addedBalance,
+            investments: updatedInvs,
+            history: [...currentHist, ...newHistoryEntries]
+          });
+        }
       });
+    } catch (e) {
+      console.error("Error sincronizando pagos diarios:", e);
+    } finally {
+      checkingPayouts = false;
     }
   }
 
@@ -1279,15 +1338,19 @@
 
     const now = Date.now();
     container.innerHTML = appState.investments.map(inv => {
-      const rem = Number(inv.endTime) - now;
-      const done = rem <= 0 || inv.completed;
-      let timeText = 'Acreditado';
+      const totalDays = Number(inv.days) || 1;
+      const daysPaid = Number(inv.daysPaid) || 0;
+      const purchaseTime = Number(inv.purchaseTime) || now;
+      const done = inv.completed || daysPaid >= totalDays;
+
+      let nextLabel = 'Acreditado';
       if (!done) {
-        const d = Math.floor(rem / 86400000);
-        const h = Math.floor((rem % 86400000) / 3600000);
+        const nextDue = purchaseTime + ((daysPaid + 1) * DAY_MS);
+        const rem = Math.max(0, nextDue - now);
+        const h = Math.floor(rem / 3600000);
         const m = Math.floor((rem % 3600000) / 60000);
         const s = Math.floor((rem % 60000) / 1000);
-        timeText = `${d > 0 ? d + 'd ' : ''}${h}h ${m}m ${s}s`;
+        nextLabel = `${h}h ${m}m ${s}s`;
       }
 
       return `
@@ -1298,7 +1361,7 @@
               <h4 class="font-bold text-xs text-white">${inv.name}</h4>
             </div>
             <span class="text-[10px] font-mono-num px-2 py-0.5 rounded border ${done ? 'bg-white text-black border-white font-bold' : 'bg-neutral-900 text-neutral-300 border-neutral-700'}">
-              ${done ? 'Finalizado ✓' : 'En curso'}
+              ${done ? 'Finalizado ✓' : `Día ${daysPaid}/${totalDays}`}
             </span>
           </div>
           <div class="z-subbox grid grid-cols-2 gap-2 p-2 text-xs font-mono-num">
@@ -1307,30 +1370,32 @@
               <strong class="text-white">$${fmt(inv.cost)}</strong>
             </div>
             <div>
-              <span class="text-neutral-500 block text-[10px] font-sans">TOTAL AL CIERRE</span>
-              <strong class="text-white">$${fmt(inv.total)}</strong>
+              <span class="text-neutral-500 block text-[10px] font-sans">DIARIA / CIERRE</span>
+              <strong class="text-white">+$${fmt(inv.daily)} / $${fmt(inv.total)}</strong>
             </div>
           </div>
           <div class="flex justify-between items-center text-xs font-mono-num">
-            <span class="text-neutral-500">Tiempo restante:</span>
-            <span class="text-white font-bold">${timeText}</span>
+            <span class="text-neutral-500">${done ? 'Estado:' : 'Próximo pago en:'}</span>
+            <span class="text-white font-bold">${nextLabel}</span>
           </div>
         </div>
       `;
     }).join('');
   }
+
   setInterval(() => {
     if (!document.getElementById('view-productos').classList.contains('hidden')) {
       renderProducts();
     }
+    checkPlanCompletions();
   }, 1000);
 
   // CHECK-IN DIARIO ($100 cada 24 hs)
   document.getElementById('btn-claim-daily').addEventListener('click', async () => {
     const now = Date.now();
     const diff = now - (appState.lastDailyBonusAt || 0);
-    if (diff < 24 * 60 * 60 * 1000) {
-      const remH = Math.ceil((24 * 60 * 60 * 1000 - diff) / 3600000);
+    if (diff < DAY_MS) {
+      const remH = Math.ceil((DAY_MS - diff) / 3600000);
       alert(`Ya reclamaste tu check-in diario. Vuelve en ${remH} hs.`);
       return;
     }
@@ -1350,7 +1415,7 @@
     alert("¡+$100 ARS acreditados en tu cuenta!");
   });
 
-  // COFRE PLATEADO (CON CÓDIGO DESDE FIRESTORE: cofres/plateado -> PREMIO AL AZAR $50 A $300)
+  // COFRE PLATEADO
   window.openSilverChestModal = () => {
     document.getElementById('silver-chest-modal').classList.remove('hidden');
   };
@@ -1399,7 +1464,7 @@
           throw new Error("Ya abriste el Cofre Plateado de hoy.");
         }
 
-        prize = Math.floor(Math.random() * 251) + 50; // Al azar entre $50 y $300
+        prize = Math.floor(Math.random() * 251) + 50;
         const newBal = (Number(userSnap.data().balance) || 0) + prize;
         tx.update(chestRef, { cupos_restantes: chest.cupos_restantes - 1 });
         tx.update(userRef, {
@@ -1426,7 +1491,7 @@
     }
   };
 
-  // COFRE DORADO (CON CÓDIGO DESDE FIRESTORE: cofres/dorado -> PREMIO $100 A $2.000)
+  // COFRE DORADO
   window.openGoldChestModal = () => {
     document.getElementById('gold-chest-modal').classList.remove('hidden');
   };
@@ -1471,7 +1536,7 @@
           throw new Error("Ya abriste el Cofre Dorado de hoy.");
         }
 
-        prize = Math.floor(Math.random() * 1901) + 100; // Al azar entre $100 y $2.000
+        prize = Math.floor(Math.random() * 1901) + 100;
         const newBal = (Number(userSnap.data().balance) || 0) + prize;
         tx.update(chestRef, { cupos_restantes: chest.cupos_restantes - 1 });
         tx.update(userRef, {
@@ -1676,7 +1741,6 @@
       return;
     }
 
-    // Verificar que tenga al menos un depósito aprobado o completado
     const hasApprovedDeposit = Array.isArray(appState.deposits) &&
       appState.deposits.some(d => {
         const st = String(d.status || '').toLowerCase();
@@ -1814,8 +1878,8 @@
     const diff = Date.now() - (appState.lastDailyBonusAt || 0);
     const chkText = document.getElementById('checkin-status-text');
     const chkBtn = document.getElementById('btn-claim-daily');
-    if (diff < 24 * 60 * 60 * 1000) {
-      const remH = Math.ceil((24 * 60 * 60 * 1000 - diff) / 3600000);
+    if (diff < DAY_MS) {
+      const remH = Math.ceil((DAY_MS - diff) / 3600000);
       chkText.innerText = `Disponible en ${remH} hs`;
       chkBtn.innerText = "Cobrado ✓";
       chkBtn.className = "px-3.5 py-1.5 rounded-lg bg-neutral-900 text-neutral-500 text-xs font-semibold cursor-not-allowed";
