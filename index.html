@@ -503,7 +503,7 @@
           </details>
           <details class="cursor-pointer">
             <summary class="font-semibold text-neutral-200">¿Cuándo se acreditan las ganancias y cómo funcionan los planes?</summary>
-            <p class="pt-1 text-[11px] leading-relaxed">Cada 24 hs exactas desde la hora de compra se acredita la ganancia diaria. Al finalizar el último día del ciclo se acredita la última ganancia diaria más el capital invertido. La regla de 1 compra por semana (168 hs) aplica únicamente a los planes Facebook e Instagram.</p>
+            <p class="pt-1 text-[11px] leading-relaxed">Cada 24 hs exactas desde la hora de compra se acredita la ganancia diaria. Al finalizar el último día del ciclo se acredita la última ganancia diaria más el capital invertido. La regla de 1 compra por semana (168 hs) aplica únicamente a los planes Facebook e Instagram; el resto de los planes se pueden adquirir de a 1 activo a la vez hasta que finalicen.</p>
           </details>
         </div>
       </div>
@@ -1131,17 +1131,29 @@
 
     container.innerHTML = plans.map(p => {
       let locked = false;
+      let lockText = 'Cupo semanal cubierto';
+
       if (p.weeklyLimit) {
         const same = appState.investments.filter(inv => inv.planId === p.id);
         if (same.length > 0) {
           const last = Math.max(...same.map(inv => Number(inv.purchaseTime) || 0));
-          if (now - last < ONE_WEEK) locked = true;
+          if (now - last < ONE_WEEK) {
+            locked = true;
+            lockText = 'Cupo semanal cubierto';
+          }
+        }
+      } else {
+        // Resto de planes: solo 1 activo a la vez hasta que finalice
+        const hasActive = appState.investments.some(inv => inv.planId === p.id && !inv.completed);
+        if (hasActive) {
+          locked = true;
+          lockText = 'Plan activo hasta finalizar';
         }
       }
 
       const btn = locked
         ? `<button disabled class="w-full py-2.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-500 text-xs font-semibold cursor-not-allowed">
-             <i class="fa-solid fa-lock text-[10px] mr-1"></i> Cupo semanal cubierto
+             <i class="fa-solid fa-lock text-[10px] mr-1"></i> ${lockText}
            </button>`
         : `<button onclick="buyPlan('${p.id}')" class="w-full z-btn-primary py-2.5 text-xs cursor-pointer">
              Invertir $${fmt(p.cost)} ARS
@@ -1156,7 +1168,7 @@
               </div>
               <div>
                 <h4 class="font-bold text-white text-sm leading-tight">${p.name}</h4>
-                <span class="text-[11px] text-neutral-400">${p.weeklyLimit ? '1 compra por semana' : 'Disponible'}</span>
+                <span class="text-[11px] text-neutral-400">${p.weeklyLimit ? '1 compra por semana' : '1 activo a la vez'}</span>
               </div>
             </div>
             <span class="text-[11px] font-mono-num font-semibold text-neutral-200 bg-neutral-900 border border-neutral-800 px-2 py-0.5 rounded">
@@ -1191,6 +1203,12 @@
       const same = appState.investments.filter(inv => inv.planId === p.id);
       if (same.length > 0 && now - Math.max(...same.map(i => Number(i.purchaseTime) || 0)) < ONE_WEEK) {
         alert(`Ya adquiriste ${p.name} esta semana. Podrás volver a comprarlo en 7 días.`);
+        return;
+      }
+    } else {
+      const hasActive = appState.investments.some(inv => inv.planId === p.id && !inv.completed);
+      if (hasActive) {
+        alert(`Ya tenés un plan ${p.name} activo. Podrás volver a adquirirlo cuando finalice.`);
         return;
       }
     }
